@@ -1,0 +1,143 @@
+import React, { useState } from 'react';
+import { Button } from '@/components/ui/button';
+
+export default function PenaltyGame() {
+  const [myScore, setMyScore] = useState(0);
+  const [opponentScore, setOpponentScore] = useState(0);
+  const [message, setMessage] = useState('우리 팀 차례입니다! 방향을 선택하세요 ⚽');
+  const [turn, setTurn] = useState('my');
+  const [round, setRound] = useState(1);
+  const [mySet, setMySet] = useState(1);
+  const [opponentSet, setOpponentSet] = useState(1);
+  const [myNumber, setMyNumber] = useState(10);
+  const [opponentNumber, setOpponentNumber] = useState(10);
+
+  const directions = ['왼쪽 위', '왼쪽 아래', '가운데 위', '가운데 아래', '오른쪽 위', '오른쪽 아래'];
+
+  const colorSets = {
+    1: { name: '아스날', kicker: 'bg-red-600', keeper: 'bg-lime-400' },
+    2: { name: '리버풀', kicker: 'bg-red-800', keeper: 'bg-yellow-400' },
+    3: { name: '맨체스터 시티', kicker: 'bg-sky-400', keeper: 'bg-pink-400' },
+    4: { name: '첼시', kicker: 'bg-blue-600', keeper: 'bg-orange-500' },
+    5: { name: '닭집', kicker: 'bg-white', keeper: 'bg-black' }
+  };
+
+  const shoot = (team, direction) => {
+    const success = Math.random() < 0.7;
+
+    if (success) {
+      if (team === 'my') setMyScore((prev) => prev + 1);
+      else setOpponentScore((prev) => prev + 1);
+      setMessage(`${team === 'my' ? '우리 팀' : '상대 팀'}의 ${direction} 슛 성공! ⚽`);
+    } else {
+      setMessage(`${team === 'my' ? '우리 팀' : '상대 팀'}의 ${direction} 슛이 막혔습니다! 🧤`);
+    }
+
+    if (team === 'my') setTimeout(() => opponentTurn(), 1500);
+    else setTimeout(() => nextRound(), 1500);
+  };
+
+  const opponentTurn = () => {
+    setTurn('opponent');
+    setMessage('상대 팀이 슈팅 중입니다...');
+    setTimeout(() => {
+      const randomDir = directions[Math.floor(Math.random() * directions.length)];
+      shoot('opponent', randomDir);
+    }, 1500);
+  };
+
+  const nextRound = () => {
+    setTurn('my');
+    setRound((r) => r + 1);
+    if (round >= 10) {
+      if (myScore > opponentScore) setMessage(`경기 종료! ${colorSets[mySet].name} 승리! 🏆`);
+      else if (myScore < opponentScore) setMessage(`경기 종료! ${colorSets[opponentSet].name} 승리! 😢`);
+      else setMessage(`경기 종료! 무승부입니다! 🤝`);
+    } else {
+      setMessage(`${colorSets[mySet].name} 차례입니다! (${round + 1}라운드)`);
+    }
+  };
+
+  const numbers = Array.from({ length: 99 }, (_, i) => i + 1);
+
+  const getKickerTextColor = (set) => {
+    if (Number(set) === 5) return 'text-blue-900'; 
+    return 'text-white';
+  };
+
+  const getKickerLabelColor = (set) => {
+    if (Number(set) === 5) return 'text-blue-900'; 
+    return 'text-white';
+  };
+
+  return (
+    <div className="flex flex-col items-center justify-center min-h-screen bg-green-700 text-white">
+      <h1 className="text-3xl font-bold mb-4">⚽ 페널티 킥 게임 ⚽</h1>
+      <p className="text-lg mb-2">라운드: {round} / 10</p>
+
+      <div className="flex gap-2 mb-4">
+        <select value={mySet} onChange={(e) => setMySet(Number(e.target.value))} className="text-black p-1 rounded">
+          {Object.entries(colorSets).map(([key, set]) => (
+            <option key={key} value={key}>{key}세트 ({set.name})</option>
+          ))}
+        </select>
+        <select value={myNumber} onChange={(e) => setMyNumber(Number(e.target.value))} className="text-black p-1 rounded">
+          {numbers.map((num) => <option key={num} value={num}>{num}</option>)}
+        </select>
+
+        <select value={opponentSet} onChange={(e) => setOpponentSet(Number(e.target.value))} className="text-black p-1 rounded">
+          {Object.entries(colorSets).map(([key, set]) => (
+            <option key={key} value={key}>{key}세트 ({set.name})</option>
+          ))}
+        </select>
+        <select value={opponentNumber} onChange={(e) => setOpponentNumber(Number(e.target.value))} className="text-black p-1 rounded">
+          {numbers.map((num) => <option key={num} value={num}>{num}</option>)}
+        </select>
+      </div>
+
+      <div className="flex gap-8 items-center mb-8">
+        {/* 우리 팀 키커 */}
+        <div className="flex flex-col items-center">
+          <div className={`w-16 h-32 ${turn === 'my' ? 'border-4 border-white' : ''} ${colorSets[mySet].kicker} flex items-center justify-center rounded-md relative`}>
+            <div className={`absolute bottom-1 text-sm ${getKickerLabelColor(mySet)}`}>킥커</div>
+            <div className={`absolute top-1 text-lg font-bold ${getKickerTextColor(mySet)}`}>{myNumber}</div>
+          </div>
+          <span className="mt-2">{colorSets[mySet].name}</span>
+        </div>
+
+        {/* 골대 */}
+        <div className="relative w-72 h-40 bg-white rounded-lg border-4 border-gray-300 flex items-center justify-center">
+          <div className={`absolute bottom-0 w-12 h-24 ${turn === 'my' ? colorSets[opponentSet].keeper : colorSets[mySet].keeper} flex items-center justify-center rounded-md`}>
+            <span className="text-white font-bold">GK</span>
+          </div>
+        </div>
+
+        {/* 상대 팀 키커 */}
+        <div className="flex flex-col items-center">
+          <div className={`w-16 h-32 ${turn === 'opponent' ? 'border-4 border-white' : ''} ${colorSets[opponentSet].kicker} flex items-center justify-center rounded-md relative`}>
+            <div className={`absolute bottom-1 text-sm ${getKickerLabelColor(opponentSet)}`}>킥커</div>
+            <div className={`absolute top-1 text-lg font-bold ${getKickerTextColor(opponentSet)}`}>{opponentNumber}</div>
+          </div>
+          <span className="mt-2">{colorSets[opponentSet].name}</span>
+        </div>
+      </div>
+
+      {turn === 'my' && round <= 10 && (
+        <div className="flex gap-2 mb-4">
+          {directions.map((dir) => (
+            <Button key={dir} onClick={() => shoot('my', dir)} className="bg-blue-500 hover:bg-blue-600">
+              {dir}
+            </Button>
+          ))}
+        </div>
+      )}
+
+      <p className="text-xl mb-4">{message}</p>
+
+      <div className="flex gap-8 text-lg">
+        <p>{colorSets[mySet].name} 점수: {myScore}</p>
+        <p>{colorSets[opponentSet].name} 점수: {opponentScore}</p>
+      </div>
+    </div>
+  );
+}
